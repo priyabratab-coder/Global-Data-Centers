@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Global Data Centers — Drought & Health Impact Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+:root {
+  --bg: #0a0e1a;
+  --surface: #111827;
+  --surface2: #1a2338;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.15);
+  --text: #e8edf5;
+  --text2: #8b99b5;
+  --text3: #5a6680;
+  --orange: #f97316;
+  --blue: #60a5fa;
+  --purple: #a78bfa;
+  --green: #34d399;
+  --red: #ef4444;
+  --amber: #fbbf24;
+  --danger-bg: rgba(239,68,68,0.12);
+  --warn-bg: rgba(251,191,36,0.12);
+  --ok-bg: rgba(52,211,153,0.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+header{padding:2rem 2rem 0;border-bottom:0.5px solid var(--border);margin-bottom:0}
+.header-inner{max-width:1100px;margin:0 auto;display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:1.5rem;gap:1rem;flex-wrap:wrap}
+h1{font-size:clamp(20px,3vw,28px);font-weight:700;letter-spacing:-0.02em;line-height:1.2}
+h1 span{color:var(--orange)}
+.header-meta{font-family:'Space Mono',monospace;font-size:11px;color:var(--text3);line-height:1.8;text-align:right}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:1.25rem 2rem;max-width:1100px;margin:0 auto}
+.stat{background:var(--surface);border:0.5px solid var(--border);border-radius:10px;padding:14px 16px}
+.stat-label{font-family:'Space Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:5px;text-transform:uppercase;letter-spacing:.06em}
+.stat-val{font-size:24px;font-weight:700;color:var(--text);line-height:1}
+.stat-val.orange{color:var(--orange)}
+.stat-val.red{color:var(--red)}
+.stat-val.amber{color:var(--amber)}
+.stat-val.blue{color:var(--blue)}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:4px}
+.tab-bar{display:flex;gap:0;padding:0 2rem;max-width:1100px;margin:0 auto;border-bottom:0.5px solid var(--border);overflow-x:auto}
+.tab{padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text3);border-bottom:2px solid transparent;white-space:nowrap;transition:color .2s,border-color .2s;display:flex;align-items:center;gap:6px}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--orange);border-bottom-color:var(--orange)}
+.panel{display:none;padding:1.5rem 2rem;max-width:1100px;margin:0 auto}
+.panel.active{display:block}
+#worldmap,#heatmap-container{width:100%;height:460px;border-radius:12px;border:0.5px solid var(--border);overflow:hidden;position:relative;background:#0d1520}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 14px;font-size:12px;color:var(--text2)}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.legend-rect{width:14px;height:9px;border-radius:2px;flex-shrink:0}
+.tooltip{position:fixed;pointer-events:none;background:var(--surface2);border:0.5px solid var(--border2);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--text);max-width:220px;z-index:9999;display:none;line-height:1.6;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+.tooltip strong{color:var(--orange);display:block;margin-bottom:3px}
+.filter-bar{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px;align-items:center}
+.filter-label{font-size:11px;color:var(--text3);font-family:'Space Mono',monospace}
+.filter-btn{font-size:12px;font-weight:600;padding:5px 13px;border:0.5px solid var(--border2);border-radius:20px;cursor:pointer;background:transparent;color:var(--text3);transition:all .2s}
+.filter-btn:hover{color:var(--text)}
+.filter-btn.on{background:var(--surface2);color:var(--text);border-color:var(--border2)}
+.filter-btn.on.t-hyperscale{border-color:var(--orange);color:var(--orange)}
+.filter-btn.on.t-colocation{border-color:var(--blue);color:var(--blue)}
+.filter-btn.on.t-cloud{border-color:var(--purple);color:var(--purple)}
+.filter-btn.on.t-govt{border-color:var(--green);color:var(--green)}
+.health-grid{display:grid;gap:12px}
+.health-card{border:0.5px solid var(--border);border-radius:12px;padding:16px 18px;background:var(--surface)}
+.health-card:hover{border-color:var(--border2)}
+.health-title{font-size:14px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{font-size:10px;font-weight:700;padding:2px 9px;border-radius:20px;font-family:'Space Mono',monospace;letter-spacing:.02em}
+.badge-red{background:var(--danger-bg);color:var(--red);border:0.5px solid rgba(239,68,68,.25)}
+.badge-amber{background:var(--warn-bg);color:var(--amber);border:0.5px solid rgba(251,191,36,.25)}
+.badge-green{background:var(--ok-bg);color:var(--green);border:0.5px solid rgba(52,211,153,.25)}
+.health-desc{font-size:13px;color:var(--text2);line-height:1.7}
+.chart-section{margin-bottom:2rem}
+.chart-title{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:10px;font-family:'Space Mono',monospace;text-transform:uppercase;letter-spacing:.04em}
+.chart-wrap{position:relative;width:100%}
+.note{font-size:11px;color:var(--text3);margin-top:8px;font-family:'Space Mono',monospace}
+footer{text-align:center;padding:2rem;font-size:11px;color:var(--text3);font-family:'Space Mono',monospace;border-top:0.5px solid var(--border);margin-top:1rem}
+footer a{color:var(--text2);text-decoration:none}
+@media(max-width:600px){
+  header,.stat-grid,.panel,.tab-bar{padding-left:1rem;padding-right:1rem}
+  h1{font-size:18px}
+  #worldmap,#heatmap-container{height:300px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>Global Data Centers<br><span>Drought &amp; Health Impact Analysis</span></h1>
+    </div>
+    <div class="header-meta">
+      DATA AS OF 2025–2026<br>
+      52 MAJOR CLUSTERS · 10,978+ FACILITIES<br>
+      SOURCES: WRI · UCR · SEHN · AGU · Harvard SPH
+    </div>
+  </div>
+</header>
+
+<div class="stat-grid">
+  <div class="stat"><div class="stat-label">Total data centers</div><div class="stat-val orange">~10,978</div><div class="stat-sub">Worldwide, 2025</div></div>
+  <div class="stat"><div class="stat-label">Hyperscale facilities</div><div class="stat-val blue">1,189</div><div class="stat-sub">+137 added in 2024</div></div>
+  <div class="stat"><div class="stat-label">Built in water-stress</div><div class="stat-val red">66%</div><div class="stat-sub">New DCs since 2022</div></div>
+  <div class="stat"><div class="stat-label">Market value 2025</div><div class="stat-val amber">$527B</div><div class="stat-sub">→ $739B by 2030</div></div>
+  <div class="stat"><div class="stat-label">Daily water (large DC)</div><div class="stat-val red">5M gal</div><div class="stat-sub">= town of 50,000 people</div></div>
+  <div class="stat"><div class="stat-label">CA health impact</div><div class="stat-val red">3×</div><div class="stat-sub">Tripled 2019–2023</div></div>
+</div>
+
+<div class="tab-bar">
+  <div class="tab active" onclick="switchTab('map',this)"><i class="ti ti-world"></i> World map</div>
+  <div class="tab" onclick="switchTab('drought',this)"><i class="ti ti-flame"></i> Drought heat map</div>
+  <div class="tab" onclick="switchTab('health',this)"><i class="ti ti-heart-rate-monitor"></i> Health impacts</div>
+  <div class="tab" onclick="switchTab('analysis',this)"><i class="ti ti-chart-bar"></i> Analysis</div>
+</div>
+
+<div id="tab-map" class="panel active">
+  <div class="filter-bar">
+    <span class="filter-label">Filter:</span>
+    <button class="filter-btn on t-hyperscale" onclick="toggleFilter('hyperscale',this)">● Hyperscale</button>
+    <button class="filter-btn on t-colocation" onclick="toggleFilter('colocation',this)">● Colocation</button>
+    <button class="filter-btn on t-cloud" onclick="toggleFilter('cloud',this)">● Cloud / Edge</button>
+    <button class="filter-btn on t-govt" onclick="toggleFilter('govt',this)">● Enterprise / Govt</button>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#f97316"></div>Hyperscale (AWS/Azure/GCP/Meta)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#60a5fa"></div>Colocation</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div>Cloud / Edge</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#34d399"></div>Enterprise / Govt</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ef4444;box-shadow:0 0 0 2.5px #ef4444,0 0 0 4px rgba(239,68,68,.3)"></div>In drought / water-stress zone</div>
+  </div>
+  <div id="worldmap"></div>
+  <p class="note">Red ring = facility in confirmed high water-stress / drought zone. Hover dots for details. Dot size ∝ cluster size.</p>
+</div>
+
+<div id="tab-drought" class="panel">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px">
+    <div class="stat"><div class="stat-label">US DCs in water-stress</div><div class="stat-val red">1 in 5</div><div class="stat-sub">2021 baseline</div></div>
+    <div class="stat"><div class="stat-label">New US DCs stressed</div><div class="stat-val red">66%</div><div class="stat-sub">Since 2022</div></div>
+    <div class="stat"><div class="stat-label">N. Virginia water use</div><div class="stat-val amber">2B gal</div><div class="stat-sub">2023 (+63% vs 2019)</div></div>
+    <div class="stat"><div class="stat-label">Texas DC water 2024</div><div class="stat-val red">50B gal</div><div class="stat-sub">= months of Austin supply</div></div>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-rect" style="background:rgba(255,50,0,0.12)"></div>Low stress</div>
+    <div class="legend-item"><div class="legend-rect" style="background:rgba(255,50,0,0.35)"></div>Medium stress</div>
+    <div class="legend-item"><div class="legend-rect" style="background:rgba(255,80,0,0.6)"></div>High stress</div>
+    <div class="legend-item"><div class="legend-rect" style="background:rgba(255,80,0,0.88)"></div>Extreme stress</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fbbf24"></div>Data center cluster</div>
+  </div>
+  <div id="heatmap-container"></div>
+  <p class="note">Heat intensity = combined drought severity × data center density. Hotspots: US Southwest, Texas, Middle East, South/East Asia, SE Australia.</p>
+</div>
+
+<div id="tab-health" class="panel">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:1.25rem">
+    <div class="stat"><div class="stat-label">CA health impacts</div><div class="stat-val red">3×</div><div class="stat-sub">Tripled 2019–2023 (UCR)</div></div>
+    <div class="stat"><div class="stat-label">NO₂ spike Memphis</div><div class="stat-val red">+79%</div><div class="stat-sub">xAI facility, 2024</div></div>
+    <div class="stat"><div class="stat-label">Annual health cost VA</div><div class="stat-val amber">$300M</div><div class="stat-sub">Generator emissions</div></div>
+    <div class="stat"><div class="stat-label">Asthma impacts VA</div><div class="stat-val amber">14K</div><div class="stat-sub">Per year</div></div>
+  </div>
+  <div class="health-grid">
+    <div class="health-card">
+      <div class="health-title"><i class="ti ti-wind" style="color:var(--red)"></i> Air quality &amp; respiratory disease <span class="badge badge-red">CRITICAL</span></div>
+      <div class="health-desc">Diesel backup generators emit PM2.5 and nitrogen oxides (NOx) at 200–600× the rate of natural gas plants. A September 2025 study linked these pollutants to elevated rates of respiratory disease, cardiovascular conditions, and cancer in nearby communities. In Memphis's Boxtown, xAI's 35 unpermitted gas turbines caused a 79% spike in NO₂ and immediate respiratory complaints. In California, 82% of data centers sit in communities already suffering poor air quality.</div>
+    </div>
+    <div class="health-card">
+      <div class="health-title"><i class="ti ti-droplet" style="color:var(--blue)"></i> Water depletion &amp; contamination <span class="badge badge-red">SEVERE</span></div>
+      <div class="health-desc">Large facilities consume up to 5 million gallons daily — equivalent to a town of 10,000–50,000 people. In rural Georgia, residents near Meta data centers report contaminated or depleted wells. In Arizona, data centers compete with agriculture for scarce water, reducing crop yields and raising food prices. ~80% of withdrawn water evaporates; the remainder discharges as warm wastewater, overwhelming local treatment facilities. NASA (2025) identified groundwater extraction as the leading driver of land subsidence in 28 major metro areas globally.</div>
+    </div>
+    <div class="health-card">
+      <div class="health-title"><i class="ti ti-volume" style="color:var(--amber)"></i> Noise &amp; light pollution <span class="badge badge-amber">MODERATE–SEVERE</span></div>
+      <div class="health-desc">HVAC systems and diesel generators create a constant low-frequency hum audible to neighboring residents. Hyperscale facilities require all-night lighting, disrupting melatonin production and circadian rhythms. Long-term exposure is linked to chronic stress, hearing loss, insomnia, and reduced quality of life. Wildlife and ecosystems surrounding facilities also suffer documented light and acoustic disruption.</div>
+    </div>
+    <div class="health-card">
+      <div class="health-title"><i class="ti ti-bolt" style="color:var(--amber)"></i> Energy costs &amp; grid strain <span class="badge badge-amber">GROWING</span></div>
+      <div class="health-desc">In 2025, US electricity costs rose ~10% year-over-year, with over $60 billion in rate increases nationally. Evidence links data center power procurement to price hikes in the Mid-Atlantic region. Data centers' global electricity use is projected to reach 945 TWh by 2030 — roughly Japan's entire 2024 national consumption. The four largest hyperscalers (Microsoft, Google, Amazon, Meta) plan to spend over $370 billion on data center infrastructure in 2025 alone.</div>
+    </div>
+    <div class="health-card">
+      <div class="health-title"><i class="ti ti-users" style="color:var(--red)"></i> Environmental justice <span class="badge badge-red">CRITICAL</span></div>
+      <div class="health-desc">Data center development disproportionately affects working-class, Black, and Latino communities (Harvard Science Review). Nearly half of ~700 reviewed US data centers sit in census tracts with above-median environmental burdens per the CDC's Environmental Justice Index. In Bessemer, Alabama, a planned facility requiring 2 million gallons per day — enough for two-thirds of the city's population — was temporarily halted by community opposition. In California, 82% of data centers are in neighborhoods with high diesel pollution levels.</div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-analysis" class="panel">
+  <div class="chart-section">
+    <div class="chart-title">Data centers by country (2025)</div>
+    <div class="chart-wrap" style="height:280px"><canvas id="countryChart" role="img" aria-label="Data centers by country 2025. US 5427, Germany 529, UK 523, France 287, Canada 271, Netherlands 243, Australia 238, China 214, Russia 192, Japan 152."></canvas></div>
+  </div>
+  <div class="chart-section">
+    <div class="chart-title">Hyperscale data center growth 2018–2025</div>
+    <div class="chart-wrap" style="height:240px"><canvas id="growthChart" role="img" aria-label="Hyperscale data center count growth from 600 in 2018 to 1189 in 2025."></canvas></div>
+  </div>
+  <div class="chart-section">
+    <div class="chart-title">Data center density vs drought severity by region</div>
+    <div class="chart-wrap" style="height:260px"><canvas id="waterChart" role="img" aria-label="Comparison of data center count vs drought severity score by world region."></canvas></div>
+    <p class="note">Drought severity scored 0–10 from historical data, PDSI index, and WRI Aqueduct Water Risk Atlas.</p>
+  </div>
+</div>
+
+<footer>
+  Built with D3.js · Chart.js · OpenStreetMap via world-atlas · Data: WRI, UCR, SEHN, AGU Advances, Harvard T.H. Chan SPH, Synergy Research Group, Statista (2025–2026)<br>
+  <span style="color:var(--text3)">For research &amp; awareness purposes</span>
+</footer>
+
+<div class="tooltip" id="map-tip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const DCS = [
+  {name:'Northern Virginia (Data Center Alley)',lat:38.9,lng:-77.4,type:'hyperscale',drought:false,count:300,water:'~2B gal/yr consumed',detail:'World capital of data centers — 300+ facilities'},
+  {name:'Phoenix, Arizona',lat:33.4,lng:-112.1,type:'hyperscale',drought:true,count:95,water:'Extreme drought zone',detail:'One of fastest-growing DC markets in a water-scarce desert'},
+  {name:'Dallas–Fort Worth, TX',lat:32.8,lng:-97.0,type:'hyperscale',drought:true,count:70,water:'Texas DCs used 50B gal in 2024',detail:'Competing with agriculture for limited water'},
+  {name:'Silicon Valley, CA',lat:37.4,lng:-122.0,type:'hyperscale',drought:true,count:80,water:'High demand; CA health impacts tripled 2019–23',detail:'82% of CA data centers in poor air quality zones'},
+  {name:'Seattle, WA',lat:47.6,lng:-122.3,type:'cloud',drought:false,count:45,water:'Low stress',detail:'AWS HQ region; milder climate advantage'},
+  {name:'Chicago, IL',lat:41.9,lng:-87.6,type:'colocation',drought:false,count:60,water:'Low stress',detail:'Major Midwest connectivity hub'},
+  {name:'New York City',lat:40.7,lng:-74.0,type:'colocation',drought:false,count:55,water:'Moderate',detail:'Finance & media sector data centers'},
+  {name:'Atlanta, GA',lat:33.7,lng:-84.4,type:'hyperscale',drought:false,count:50,water:'Moderate',detail:'Southeast US hub'},
+  {name:'Reno, NV',lat:39.5,lng:-119.8,type:'hyperscale',drought:true,count:35,water:'Extreme stress',detail:'Clustered in a water-scarce basin'},
+  {name:'Denver, CO',lat:39.7,lng:-104.9,type:'colocation',drought:true,count:30,water:'Moderate-high',detail:'Colorado River basin pressure'},
+  {name:'Memphis, TN',lat:35.1,lng:-90.0,type:'hyperscale',drought:false,count:12,water:'Strained aging infrastructure',detail:'xAI facility — 35 unpermitted turbines, 79% NO₂ spike'},
+  {name:'Bessemer, AL',lat:33.4,lng:-86.9,type:'hyperscale',drought:false,count:3,water:'2M gal/day proposed',detail:'Community opposition halted construction temporarily'},
+  {name:'London, UK',lat:51.5,lng:-0.1,type:'colocation',drought:false,count:130,water:'Low stress',detail:'Europe financial hub — Slough & Docklands clusters'},
+  {name:'Frankfurt, Germany',lat:50.1,lng:8.7,type:'hyperscale',drought:false,count:120,water:'Low stress',detail:'DE-CIX — world\'s largest internet exchange point'},
+  {name:'Amsterdam, Netherlands',lat:52.4,lng:4.9,type:'hyperscale',drought:false,count:90,water:'Low stress',detail:'AMS-IX; moratorium on new large DCs since 2019'},
+  {name:'Paris, France',lat:48.9,lng:2.3,type:'colocation',drought:false,count:75,water:'Low stress',detail:'Major EU connectivity hub'},
+  {name:'Dublin, Ireland',lat:53.3,lng:-6.2,type:'hyperscale',drought:false,count:55,water:'Low stress',detail:'EU hyperscale cluster; low corporate tax rate'},
+  {name:'Stockholm, Sweden',lat:59.3,lng:18.1,type:'hyperscale',drought:false,count:35,water:'Very low',detail:'Nordic renewables & cooling advantage'},
+  {name:'Warsaw, Poland',lat:52.2,lng:21.0,type:'colocation',drought:false,count:28,water:'Low',detail:'Growing Central & Eastern Europe hub'},
+  {name:'Madrid, Spain',lat:40.4,lng:-3.7,type:'colocation',drought:true,count:32,water:'Medium stress',detail:'Southern EU facing increasing water pressure'},
+  {name:'Milan, Italy',lat:45.5,lng:9.2,type:'colocation',drought:false,count:30,water:'Low',detail:'Southern EU financial hub'},
+  {name:'Marseille, France',lat:43.3,lng:5.4,type:'govt',drought:false,count:12,water:'Low',detail:'Subsea cable landing hub for APAC & Africa'},
+  {name:'Dubai, UAE',lat:25.2,lng:55.3,type:'hyperscale',drought:true,count:40,water:'Extreme arid; desalination dependent',detail:'Middle East hyperscale hub — extreme heat & water risk'},
+  {name:'Riyadh, Saudi Arabia',lat:24.7,lng:46.7,type:'hyperscale',drought:true,count:22,water:'Extreme arid; desalination only',detail:'NEOM & Vision 2030 data center projects'},
+  {name:'Singapore',lat:1.3,lng:103.8,type:'hyperscale',drought:false,count:70,water:'Managed scarcity; moratorium 2019–2022',detail:'APAC hub; strict water governance in place'},
+  {name:'Tokyo, Japan',lat:35.7,lng:139.7,type:'hyperscale',drought:false,count:75,water:'Low',detail:'Major APAC hub; seismic engineering focus'},
+  {name:'Sydney, Australia',lat:-33.9,lng:151.2,type:'hyperscale',drought:true,count:55,water:'Climate-variable; drought risk rising',detail:'Heat waves & drought frequency increasing'},
+  {name:'Melbourne, Australia',lat:-37.8,lng:144.9,type:'colocation',drought:true,count:30,water:'Medium stress',detail:'Murray-Darling basin water pressure'},
+  {name:'Mumbai, India',lat:19.1,lng:72.9,type:'hyperscale',drought:true,count:45,water:'High demand; water-stressed metro',detail:'Rapid DC growth; urban water scarcity acute'},
+  {name:'Chennai, India',lat:13.1,lng:80.3,type:'hyperscale',drought:true,count:25,water:'Extreme stress; Day Zero risk',detail:'Near water crisis; aquifers rapidly depleted'},
+  {name:'Hyderabad, India',lat:17.4,lng:78.5,type:'cloud',drought:true,count:30,water:'High stress',detail:'Tech hub with accelerating DC expansion'},
+  {name:'Bengaluru, India',lat:12.9,lng:77.6,type:'cloud',drought:true,count:35,water:'Severe; groundwater nearly exhausted',detail:'IT capital; lake ecosystems severely degraded'},
+  {name:'Beijing, China',lat:39.9,lng:116.4,type:'hyperscale',drought:true,count:80,water:'High stress; North China plain drought',detail:'Government mandating DC relocation to cooler regions'},
+  {name:'Shanghai, China',lat:31.2,lng:121.5,type:'hyperscale',drought:false,count:75,water:'Moderate',detail:'Major cloud hub; Alibaba & Tencent presence'},
+  {name:'Inner Mongolia, China',lat:40.8,lng:111.7,type:'hyperscale',drought:true,count:20,water:'Arid steppe',detail:'World\'s largest DC: China Telecom 10.7M sq ft'},
+  {name:'Shenzhen, China',lat:22.5,lng:114.1,type:'hyperscale',drought:false,count:55,water:'Moderate',detail:'Tencent & Huawei data centers'},
+  {name:'Hong Kong',lat:22.3,lng:114.2,type:'colocation',drought:false,count:40,water:'Low',detail:'Financial hub — colocation focus'},
+  {name:'Seoul, South Korea',lat:37.6,lng:127.0,type:'hyperscale',drought:false,count:60,water:'Low',detail:'Samsung, Kakao & NAVER data centers'},
+  {name:'São Paulo, Brazil',lat:-23.5,lng:-46.6,type:'hyperscale',drought:true,count:45,water:'Variable; drought stress growing',detail:'Largest LATAM hub; water crisis in 2015 not forgotten'},
+  {name:'Santiago, Chile',lat:-33.5,lng:-70.7,type:'colocation',drought:true,count:20,water:'Atacama influence; acute drought risk',detail:'Growing LATAM market; arid conditions'},
+  {name:'Johannesburg, S. Africa',lat:-26.2,lng:28.0,type:'hyperscale',drought:true,count:18,water:'Medium stress',detail:'Sub-Saharan Africa gateway DC hub'},
+  {name:'Cape Town, S. Africa',lat:-33.9,lng:18.4,type:'colocation',drought:true,count:10,water:'Experienced Day Zero 2018',detail:'Water security remains a critical concern'},
+  {name:'Nairobi, Kenya',lat:-1.3,lng:36.8,type:'cloud',drought:true,count:8,water:'Medium stress',detail:'East Africa emerging cloud hub'},
+  {name:'Lagos, Nigeria',lat:6.5,lng:3.4,type:'colocation',drought:false,count:10,water:'Moderate',detail:'West Africa emerging hub'},
+  {name:'Toronto, Canada',lat:43.7,lng:-79.4,type:'colocation',drought:false,count:50,water:'Very low',detail:'Major Canadian hub; Great Lakes access'},
+  {name:'Montreal, Canada',lat:45.5,lng:-73.6,type:'hyperscale',drought:false,count:30,water:'Very low',detail:'Hydropower advantage; cold climate cooling'},
+  {name:'Mexico City, Mexico',lat:19.4,lng:-99.1,type:'cloud',drought:true,count:22,water:'Severe; city sinking from groundwater extraction',detail:'Land subsidence from groundwater depletion'},
+  {name:'Osaka, Japan',lat:34.7,lng:135.5,type:'colocation',drought:false,count:40,water:'Low',detail:'Western Japan colocation hub'},
+  {name:'Taipei, Taiwan',lat:25.0,lng:121.5,type:'govt',drought:false,count:35,water:'Variable',detail:'Semiconductor supply chain adjacency'},
+  {name:'Ho Chi Minh City, Vietnam',lat:10.8,lng:106.7,type:'cloud',drought:true,count:15,water:'Growing stress',detail:'SE Asia growth market; climate vulnerability'},
+  {name:'Jakarta, Indonesia',lat:-6.2,lng:106.8,type:'cloud',drought:false,count:20,water:'Moderate',detail:'Capital relocating; DC market growing'},
+  {name:'Kuala Lumpur, Malaysia',lat:3.1,lng:101.7,type:'hyperscale',drought:false,count:25,water:'Low',detail:'ASEAN hub; low power cost & stable climate'},
+  {name:'Doha, Qatar',lat:25.3,lng:51.5,type:'govt',drought:true,count:8,water:'Extreme arid; desalination dependent',detail:'Government DC investment; extreme heat'},
+  {name:'Cairo, Egypt',lat:30.0,lng:31.2,type:'colocation',drought:true,count:12,water:'Nile-dependent; stressed',detail:'Africa northern gateway hub'},
+];
+
+let activeFilters = new Set(['hyperscale','colocation','cloud','govt']);
+const typeColor = {hyperscale:'#f97316',colocation:'#60a5fa',cloud:'#a78bfa',govt:'#34d399'};
+
+function toggleFilter(type, btn){
+  if(activeFilters.has(type)){activeFilters.delete(type);btn.classList.remove('on')}
+  else{activeFilters.add(type);btn.classList.add('on')}
+  drawMap();
+}
+
+function switchTab(t, el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  el.classList.add('active');
+  if(t==='map') drawMap();
+  if(t==='drought') drawHeatMap();
+  if(t==='analysis') drawCharts();
+}
+
+function drawMap(){
+  const container=document.getElementById('worldmap');
+  container.innerHTML='';
+  const W=container.clientWidth||900, H=container.clientHeight||460;
+  const svg=d3.select('#worldmap').append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('width','100%').attr('height','100%');
+  const proj=d3.geoNaturalEarth1().scale(W/6.2).translate([W/2,H/2]);
+  const path=d3.geoPath(proj);
+  const tip=document.getElementById('map-tip');
+
+  d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(world=>{
+    svg.append('rect').attr('width',W).attr('height',H).attr('fill','#0d1828');
+    svg.selectAll('.country').data(topojson.feature(world,world.objects.countries).features).join('path')
+      .attr('d',path).attr('fill','#1e2d45').attr('stroke','rgba(255,255,255,.07)').attr('stroke-width',0.4);
+
+    const filtered=DCS.filter(d=>activeFilters.has(d.type));
+    filtered.forEach(dc=>{
+      const [x,y]=proj([dc.lng,dc.lat]);
+      if(!x||!y||x<0||y<0||x>W||y>H) return;
+      const r=Math.min(5+Math.log(dc.count+1)*1.8,15);
+      const g=svg.append('g').style('cursor','pointer');
+      if(dc.drought){
+        g.append('circle').attr('cx',x).attr('cy',y).attr('r',r+4)
+          .attr('fill','none').attr('stroke','#ef4444').attr('stroke-width',1.5).attr('opacity',0.8);
+        g.append('circle').attr('cx',x).attr('cy',y).attr('r',r+7)
+          .attr('fill','none').attr('stroke','rgba(239,68,68,.3)').attr('stroke-width',0.8);
+      }
+      g.append('circle').attr('cx',x).attr('cy',y).attr('r',r)
+        .attr('fill',typeColor[dc.type]).attr('opacity',0.85);
+      g.on('mouseover',function(evt){
+        tip.style.display='block';
+        tip.innerHTML=`<strong>${dc.name}</strong>Type: ${dc.type}<br>Cluster size: ~${dc.count} DCs<br>Water: ${dc.water}<br>${dc.drought?'<span style="color:#ef4444">⚠ In drought / water-stress zone</span><br>':''}${dc.detail}`;
+      }).on('mousemove',function(evt){
+        tip.style.left=(evt.clientX+14)+'px';
+        tip.style.top=(evt.clientY-10)+'px';
+      }).on('mouseout',()=>{tip.style.display='none'});
+    });
+  });
+}
+
+function drawHeatMap(){
+  const container=document.getElementById('heatmap-container');
+  container.innerHTML='';
+  const W=container.clientWidth||900, H=container.clientHeight||460;
+  const svg=d3.select('#heatmap-container').append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('width','100%').attr('height','100%');
+  const proj=d3.geoNaturalEarth1().scale(W/6.2).translate([W/2,H/2]);
+  const path=d3.geoPath(proj);
+
+  d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(world=>{
+    svg.append('rect').attr('width',W).attr('height',H).attr('fill','#05080f');
+    svg.selectAll('.country').data(topojson.feature(world,world.objects.countries).features).join('path')
+      .attr('d',path).attr('fill','#0d1828').attr('stroke','rgba(255,255,255,.05)').attr('stroke-width',0.4);
+
+    const defs=svg.append('defs');
+    DCS.forEach((dc,i)=>{
+      const [x,y]=proj([dc.lng,dc.lat]);
+      if(!x||!y) return;
+      const spread=dc.drought?70+dc.count*0.45:28+dc.count*0.15;
+      const intens=dc.drought?0.52:0.15;
+      const color=dc.drought?'#ff3200':'#ff8800';
+      const rg=defs.append('radialGradient').attr('id','rg'+i)
+        .attr('cx',x).attr('cy',y).attr('r',spread).attr('gradientUnits','userSpaceOnUse');
+      rg.append('stop').attr('offset','0%').attr('stop-color',color).attr('stop-opacity',intens);
+      rg.append('stop').attr('offset','60%').attr('stop-color',color).attr('stop-opacity',intens*0.3);
+      rg.append('stop').attr('offset','100%').attr('stop-color',color).attr('stop-opacity',0);
+      svg.append('ellipse').attr('cx',x).attr('cy',y).attr('rx',spread).attr('ry',spread*0.62)
+        .attr('fill',`url(#rg${i})`);
+    });
+
+    DCS.forEach(dc=>{
+      const [x,y]=proj([dc.lng,dc.lat]);
+      if(!x||!y) return;
+      svg.append('circle').attr('cx',x).attr('cy',y).attr('r',dc.drought?5:3)
+        .attr('fill',dc.drought?'#ff6b35':'#fbbf24').attr('opacity',0.9);
+    });
+
+    const labels=[
+      {t:'US Southwest (Extreme)',lat:35,lng:-115},{t:'Texas (Severe)',lat:30,lng:-97},
+      {t:'Middle East (Extreme)',lat:25,lng:50},{t:'India (Severe)',lat:15,lng:79},
+      {t:'North China (High)',lat:41,lng:113},{t:'SE Australia (High)',lat:-35,lng:148},
+      {t:'Cape Town',lat:-35,lng:20},{t:'Sahel Edge',lat:12,lng:15},
+    ];
+    labels.forEach(h=>{
+      const [x,y]=proj([h.lng,h.lat]);
+      if(!x||!y) return;
+      svg.append('text').attr('x',x).attr('y',y).attr('text-anchor','middle')
+        .attr('fill','rgba(255,130,60,0.65)').attr('font-size','9').attr('font-family','Space Mono, monospace').text(h.t);
+    });
+  });
+}
+
+let chartsDrawn=false;
+function drawCharts(){
+  if(chartsDrawn) return;
+  chartsDrawn=true;
+  const tc='rgba(255,255,255,0.65)';
+  const gc='rgba(255,255,255,0.07)';
+
+  new Chart(document.getElementById('countryChart'),{
+    type:'bar',
+    data:{
+      labels:['USA','Germany','UK','France','Canada','Netherlands','Australia','China','Russia','Japan'],
+      datasets:[{
+        label:'Data centers',
+        data:[5427,529,523,287,271,243,238,214,192,152],
+        backgroundColor:['#f97316','#60a5fa','#60a5fa','#60a5fa','#60a5fa','#60a5fa','#a78bfa','#ef4444','#60a5fa','#a78bfa'],
+        borderRadius:5,borderSkipped:false
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:tc,font:{size:11},maxRotation:30},grid:{color:gc}},
+        y:{ticks:{color:tc,font:{size:11}},grid:{color:gc}}
+      }
+    }
+  });
+
+  new Chart(document.getElementById('growthChart'),{
+    type:'line',
+    data:{
+      labels:['2018','2019','2020','2021','2022','2023','2024','2025'],
+      datasets:[{
+        label:'Hyperscale DCs worldwide',
+        data:[600,672,750,840,940,1054,1136,1189],
+        borderColor:'#f97316',
+        backgroundColor:'rgba(249,115,22,0.08)',
+        fill:true,tension:0.4,pointRadius:5,pointBackgroundColor:'#f97316',
+        borderWidth:2
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:tc,font:{size:11}},grid:{color:gc}},
+        y:{ticks:{color:tc,font:{size:11}},grid:{color:gc},beginAtZero:false}
+      }
+    }
+  });
+
+  new Chart(document.getElementById('waterChart'),{
+    type:'bar',
+    data:{
+      labels:['US Southwest','Texas','N. Virginia','California','Middle East','India metros','SE Australia','N. China'],
+      datasets:[
+        {label:'DC cluster size (approx)',data:[95,70,300,80,70,105,85,100],backgroundColor:'rgba(249,115,22,0.7)',borderRadius:3},
+        {label:'Drought severity (0–10)',data:[9,8,4,8,10,9,7,8],backgroundColor:'rgba(239,68,68,0.6)',borderRadius:3}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:true,position:'top',labels:{color:tc,font:{size:11},boxWidth:12,padding:16}}
+      },
+      scales:{
+        x:{ticks:{color:tc,font:{size:11},maxRotation:35,autoSkip:false},grid:{color:gc}},
+        y:{ticks:{color:tc,font:{size:11}},grid:{color:gc}}
+      }
+    }
+  });
+}
+
+setTimeout(drawMap, 200);
+</script>
+</body>
+</html>
